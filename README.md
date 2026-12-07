@@ -12,6 +12,7 @@ by **Afzal**
 [![Downloads](https://img.shields.io/github/downloads/afzalwasfi/email-outreach-ultimator/total?color=111111)](https://github.com/afzalwasfi/email-outreach-ultimator/releases)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-111111)
 ![Python](https://img.shields.io/badge/python-3.12-e10e20)
+[![License: MIT](https://img.shields.io/badge/license-MIT-111111)](LICENSE)
 
 ### [⬇ Download the Windows installer](https://github.com/afzalwasfi/email-outreach-ultimator/releases/latest)
 
@@ -33,6 +34,7 @@ by **Afzal**
 - [Your data and privacy](#your-data-and-privacy)
 - [Known limits](#known-limits)
 - [Sending responsibly](#sending-responsibly)
+- [License](#license)
 
 ## Features
 
@@ -195,8 +197,12 @@ build.py         builds the app and the installer with PyInstaller
 
 Cold email is regulated: CAN-SPAM in the US, GDPR/PECR in the UK and EU, CASL in Canada. Only email people you have a legitimate reason to contact, identify yourself, and honour opt-outs. The app adds an unsubscribe footer and stops emailing anyone who unsubscribes or bounces, but staying within the law and your provider's terms is up to you.
 
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Afzal.
+
 ---
 
 <div align="center">
-<sub>Email Outreach Ultimator · made by <b>Afzal</b></sub>
+<sub>Email Outreach Ultimator · made by <b>Afzal</b> · MIT License</sub>
 </div>
