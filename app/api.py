@@ -1152,6 +1152,8 @@ def put_lead(p, q, b):
 @route("POST", "/api/leads/:id/reply")
 def reply_lead(p, q, b):
     lead = need(db.get("leads", p["id"]), "Lead")
+    if lead["unsubscribed"]:
+        raise ApiError("This address is marked Do Not Contact. Replies are disabled.")
     mb = db.get("mailboxes", int(b.get("mailbox_id") or lead.get("mailbox_id") or 0))
     if not mb:
         raise ApiError("This lead has no sender account. Choose one to reply from.")
@@ -1367,12 +1369,19 @@ def analytics(p, q, b):
 
 
 # ================================================================== exports
+def _csv_cell(value):
+    # Spreadsheet apps may evaluate imported text, even inside CSV quotes.
+    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
 def _write_csv(name, header, rows):
     path = paths.downloads_dir() / f"{re.sub(r'[^A-Za-z0-9_-]+', '_', name)}_{time.strftime('%Y%m%d_%H%M%S')}.csv"
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
-        w.writerow(header)
-        w.writerows(rows)
+        w.writerow(map(_csv_cell, header))
+        w.writerows(map(_csv_cell, row) for row in rows)
     return {"path": str(path)}
 
 

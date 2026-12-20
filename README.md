@@ -22,6 +22,16 @@ by **Afzal**
 
 ---
 
+## Reply handling in this branch
+
+An unsubscribe link, a subject-only **Unsubscribe** email or a **Do Not Contact** category suppresses the address across campaigns. This also cancels queued messages and scheduled replies. The inbox prevents new replies to suppressed leads.
+
+With AI categorisation enabled, exact short declines and wrong-person replies stay local. For ambiguous messages, the app strips quoted history and sends Claude up to 240 characters of subject and 2,400 characters of reply. Long replies retain the beginning and end. The output limit is 256 tokens. Without credentials the app uses local rules.
+
+CSV exports prefix formula-like text with an apostrophe, including custom column names. Numeric fields remain numbers.
+
+Run `python checks.py` after installing dependencies to check reply handling, exports, the simulated mail server and OAuth. Use `python checks.py -v` for full output.
+
 ## Contents
 
 - [Features](#features)

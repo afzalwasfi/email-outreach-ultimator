@@ -394,6 +394,34 @@ def main():
     # second, draft campaign for the list
     d = api.create_campaign({}, {}, {"name": "Web Dev Leads (draft)"})
     api.create_folder({}, {}, {"name": "Agencies"})
+
+    # Subject-only mailto opt-out, duplicate address and a stale follow-up trigger.
+    stale = db.get("leads", lead["id"])
+    duplicate = db.insert("leads", {"campaign_id": d["id"], "email": stale["email"].upper(),
+                                     "status": "in_progress", "pending": 1})
+    queued = db.insert("messages", {"lead_id": duplicate, "status": "queued", "direction": "out"})
+    scheduled = db.insert("messages", {"lead_id": duplicate, "status": "scheduled", "kind": "reply",
+                                       "direction": "out", "mailbox_id": mb["id"]})
+    pending_reply = db.get("messages", scheduled)
+    opt = dict(reply, message_id="<opt-out@example>", subject="Unsubscribe", body_text="", body_html="")
+    opt["from"] = stale["email"]
+    E.record_reply(mb, stale, opt)
+    check(db.get("leads", stale["id"])["unsubscribed"], "subject-only unsubscribe stops original lead")
+    copy = db.get("leads", duplicate)
+    check(copy["unsubscribed"] and not copy["pending"], "opt-out follows address across campaigns")
+    check(db.get("messages", queued)["status"] == "skipped", "opt-out cancels queued follow-up")
+    check(db.get("messages", scheduled)["status"] == "skipped", "scheduled replies cancelled on opt-out")
+    E.dispatch(pending_reply, t)
+    check(db.get("messages", scheduled)["error"] == "recipient opted out", "dispatch rejects stale reply")
+    try:
+        api.reply_lead({"id": duplicate}, {}, {"body": "Hi"})
+    except api.ApiError as err:
+        check("Do Not Contact" in str(err), "composer API explains opt-out")
+    else:
+        check(False, "reply API should reject opted-out recipient")
+    E._copy_to_sub(stale, d, t)
+    check(not db.val("SELECT 1 FROM leads WHERE campaign_id=? AND source_lead_id=?", (d["id"], stale["id"])),
+          "stale lead cannot re-enter a subsequence after opting out")
     print(f"\n{check.failed} failure(s). Fake SMTP received {len(SENT)} messages.")
     print("DATA_DIR=" + DATA)
     srv.shutdown()

@@ -393,9 +393,12 @@ class Engine:
             db.update("messages", m["id"], {"status": "failed", "error": "mailbox or lead no longer exists"})
             return
         st = csettings(camp or {})
+        if lead["unsubscribed"] and m["kind"] in ("sequence", "reply"):
+            db.update("messages", m["id"], {"status": "skipped", "error": "recipient opted out"})
+            return
         if m["kind"] == "sequence":
             if (not camp or camp["status"] != "active" or lead["status"] not in ACTIVE_LEAD
-                    or lead["paused"] or lead["unsubscribed"]):
+                    or lead["paused"]):
                 db.update("messages", m["id"], {"status": "skipped", "error": "lead or campaign no longer active"})
                 db.update("leads", lead["id"], {"pending": 0})
                 return
@@ -544,6 +547,9 @@ class Engine:
                 self._copy_to_sub(lead, sub, now + float(cond.get("delay_days") or 0) * 86400)
 
     def _copy_to_sub(self, lead, sub, due):
+        if lead.get("unsubscribed") or db.val(
+                "SELECT 1 FROM leads WHERE email=? COLLATE NOCASE AND unsubscribed=1 LIMIT 1", (lead["email"],)):
+            return
         if db.val("SELECT COUNT(*) FROM leads WHERE campaign_id=? AND source_lead_id=?", (sub["id"], lead["id"])):
             return
         db.insert("leads", {
@@ -593,9 +599,20 @@ class Engine:
         return True
 
     def unsubscribe_lead(self, lead_id, campaign_id, message_id=None):
-        db.update("leads", lead_id, {"unsubscribed": 1, "status": "unsubscribed", "category": "Do Not Contact", "pending": 0})
-        db.run("UPDATE messages SET status='skipped' WHERE lead_id=? AND status='queued'", (lead_id,))
+        self.suppress_address(lead_id)
         events.log("unsubscribe", campaign_id, lead_id, message_id)
+
+    def suppress_address(self, lead_id):
+        """Apply the same address-wide opt-out policy used by CSV imports."""
+        with db.transaction():
+            lead = db.get("leads", lead_id)
+            if not lead:
+                return
+            db.run("""UPDATE leads SET unsubscribed=1, pending=0, category='Do Not Contact',
+                      status=CASE WHEN status='blocked' THEN status ELSE 'unsubscribed' END
+                      WHERE email=? COLLATE NOCASE""", (lead["email"],))
+            db.run("""UPDATE messages SET status='skipped' WHERE status IN ('queued','scheduled')
+                      AND lead_id IN (SELECT id FROM leads WHERE email=? COLLATE NOCASE)""", (lead["email"],))
 
     def _stop_on(self, m, what):
         camp = db.get("campaigns", m["campaign_id"]) if m.get("campaign_id") else None
@@ -668,8 +685,8 @@ class Engine:
         now = self.clock()
         camp = db.get("campaigns", lead["campaign_id"])
         st = csettings(camp or {})
-        ooo = ai.is_ooo(p)
         text = ai.strip_quoted(p["body_text"])
+        ooo = ai.is_ooo({**p, "body_text": text})
         mid = db.insert("messages", {
             "lead_id": lead["id"], "campaign_id": lead["campaign_id"], "step_index": orig["step_index"] if orig else None,
             "mailbox_id": mb["id"], "direction": "in", "kind": "reply", "subject": p["subject"], "body": p["body_html"],
@@ -691,7 +708,7 @@ class Engine:
                 upd["status"] = "replied"
                 upd["pending"] = 0
                 db.run("UPDATE messages SET status='skipped' WHERE lead_id=? AND status='queued'", (lead["id"],))
-            if ai.wants_unsubscribe(text):
+            if ai.requested_opt_out(p["subject"], text):
                 upd.update({"unsubscribed": 1, "status": "unsubscribed"})
                 new_cat = "Do Not Contact"
                 events.log("unsubscribe", lead["campaign_id"], lead["id"], mid)
@@ -715,14 +732,14 @@ class Engine:
 
     def set_category(self, lead_id, category):
         lead = db.get("leads", lead_id)
-        if not lead or lead.get("category") == category:
+        if not lead:
             return
-        upd = {"category": category}
         if category == "Do Not Contact":
-            upd.update({"unsubscribed": 1, "pending": 0})
-            if lead["status"] in ACTIVE_LEAD + ("replied",):
-                upd["status"] = "blocked"
-        db.update("leads", lead_id, upd)
+            self.suppress_address(lead_id)
+        elif lead.get("category") != category:
+            db.update("leads", lead_id, {"category": category})
+        if lead.get("category") == category:
+            return
         events.log("category", lead["campaign_id"], lead_id, data={"from": lead.get("category"), "to": category})
         if category:
             self.apply_subsequences(db.get("leads", lead_id), "category")

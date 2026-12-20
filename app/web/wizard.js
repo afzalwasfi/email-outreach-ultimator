@@ -743,8 +743,8 @@ function cwSettingsGeneral(box, c, saved) {
     <div class="cw-sec"><div class="t">Isolated Lead Email Provider Sending</div><div class="d">Inspect each lead's MX records and only send to the chosen provider.</div><div class="cw-radios">
       ${cwRadio("isolated_esp", "all", st.isolated_esp, "Send To All")}${cwRadio("isolated_esp", "gmail", st.isolated_esp, "Gmail")}${cwRadio("isolated_esp", "outlook", st.isolated_esp, "Outlook")}${cwRadio("isolated_esp", "others", st.isolated_esp, "Others")}</div></div>
     <div class="cw-sec"><div class="t">Intelligent AI Lead Categorisation</div><div class="cw-radios">
-      ${cwRadio("ai_categorize", "false", !!st.ai_categorize, "Don't categorise lead with AI")}${cwRadio("ai_categorize", "true", !!st.ai_categorize, "Intelli-categorise replies using AI")}</div>
-      <div class="d mt-4">Uses Claude to sort replies into Interested, Meeting Request, Not Interested, Do Not Contact, Information Request, Out Of Office, Wrong Person…
+      ${cwRadio("ai_categorize", "false", !!st.ai_categorize, "Don't categorise lead with AI")}${cwRadio("ai_categorize", "true", !!st.ai_categorize, "Use local rules first, then Claude")}</div>
+      <div class="d mt-4">Clear declines and wrong-person replies stay local. For other replies, Claude receives up to 240 subject characters and 2,400 characters of new reply text.
       ${noKey ? " <b>No Anthropic API key is set in Settings</b> — replies will be categorised with built-in rules instead." : ""} Out-of-office replies, bounces and unsubscribe requests are always detected.</div></div>
     <div class="cw-sec"><div class="t">High Bounce Rate Auto-Protection</div>${cwCheck("data-k=bounce_autopause", st.bounce_autopause, "Activate auto-pause protection from bounces", "Pauses the campaign when its bounce rate passes the threshold in Settings (after 20 sends).")}</div>
     <div class="cw-sec"><div class="t">Domain-level Rate Limiting</div>${cwCheck("data-k=domain_rate_limit", st.domain_rate_limit, "Enable domain-level rate limiting", "Never send to the same recipient domain more than once per trigger, protecting low-volume mailboxes.")}</div>

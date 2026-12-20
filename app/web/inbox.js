@@ -730,6 +730,7 @@
   /* ---------------------------------------------------------------- reply composer */
   async function openComposer() {
     const l = IB.lead;
+    if (l.unsubscribed) return toast("This address is marked Do Not Contact. Replies are disabled.", "error");
     const mbs = await loadMailboxes();
     const lastIn = (l.messages || []).find((m) => m.direction === "in");
     const mbId = l.mailbox_id || (mbs[0] && mbs[0].id);

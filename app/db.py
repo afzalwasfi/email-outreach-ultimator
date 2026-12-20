@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS leads (
 );
 CREATE INDEX IF NOT EXISTS ix_leads_campaign ON leads(campaign_id, status);
 CREATE INDEX IF NOT EXISTS ix_leads_email ON leads(email);
+CREATE INDEX IF NOT EXISTS ix_opt_out_email ON leads(email COLLATE NOCASE) WHERE unsubscribed=1;
 CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT, lead_id INTEGER, campaign_id INTEGER, step_index INTEGER,
   variant_index INTEGER, mailbox_id INTEGER, direction TEXT, kind TEXT DEFAULT 'sequence',
